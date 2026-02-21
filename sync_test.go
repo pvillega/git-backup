@@ -243,6 +243,88 @@ func TestZipRemainingFolders(t *testing.T) {
 	}
 }
 
+func TestFindRepoInBackup_FoundAsZip(t *testing.T) {
+	backupDir := t.TempDir()
+	classDir := filepath.Join(backupDir, "go")
+	os.MkdirAll(classDir, 0755)
+	os.WriteFile(filepath.Join(classDir, "owner--repo.zip"), []byte("zip"), 0644)
+
+	got, err := findRepoInBackup("owner--repo", backupDir)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got != classDir {
+		t.Errorf("got %q, want %q", got, classDir)
+	}
+}
+
+func TestFindRepoInBackup_FoundAsFolder(t *testing.T) {
+	backupDir := t.TempDir()
+	classDir := filepath.Join(backupDir, "itv")
+	os.MkdirAll(filepath.Join(classDir, "owner--repo"), 0755)
+
+	got, err := findRepoInBackup("owner--repo", backupDir)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got != classDir {
+		t.Errorf("got %q, want %q", got, classDir)
+	}
+}
+
+func TestFindRepoInBackup_NotFound(t *testing.T) {
+	backupDir := t.TempDir()
+	os.MkdirAll(filepath.Join(backupDir, "go"), 0755)
+
+	got, err := findRepoInBackup("owner--repo", backupDir)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got != "" {
+		t.Errorf("got %q, want empty string", got)
+	}
+}
+
+func TestFindRepoInBackup_SkipsHiddenDirs(t *testing.T) {
+	backupDir := t.TempDir()
+	hiddenDir := filepath.Join(backupDir, ".hidden")
+	os.MkdirAll(hiddenDir, 0755)
+	os.WriteFile(filepath.Join(hiddenDir, "owner--repo.zip"), []byte("zip"), 0644)
+
+	got, err := findRepoInBackup("owner--repo", backupDir)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got != "" {
+		t.Errorf("got %q, want empty string (hidden dir should be skipped)", got)
+	}
+}
+
+func TestFindRepoInBackup_SkipsFiles(t *testing.T) {
+	backupDir := t.TempDir()
+	os.WriteFile(filepath.Join(backupDir, "not-a-dir.txt"), []byte("hi"), 0644)
+
+	got, err := findRepoInBackup("owner--repo", backupDir)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got != "" {
+		t.Errorf("got %q, want empty string", got)
+	}
+}
+
+func TestFindRepoInBackup_EmptyBackupDir(t *testing.T) {
+	backupDir := t.TempDir()
+
+	got, err := findRepoInBackup("owner--repo", backupDir)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got != "" {
+		t.Errorf("got %q, want empty string", got)
+	}
+}
+
 func TestZipRemainingFolders_SkipsDotFiles(t *testing.T) {
 	backupDir := t.TempDir()
 	os.MkdirAll(filepath.Join(backupDir, ".hidden"), 0755)

@@ -118,6 +118,33 @@ func zipRemainingFolders(backupDir string, dryRun bool) ([]string, error) {
 	return zipped, nil
 }
 
+// findRepoInBackup searches all classification folders (top-level directories)
+// in backupDir for a repo with the given backup name. Returns the path to the
+// classification folder if found, or empty string if not found.
+func findRepoInBackup(backupName, backupDir string) (string, error) {
+	entries, err := os.ReadDir(backupDir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return "", nil
+		}
+		return "", err
+	}
+
+	for _, entry := range entries {
+		if !entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
+			continue
+		}
+		classDir := filepath.Join(backupDir, entry.Name())
+		if _, err := os.Stat(filepath.Join(classDir, backupName+".zip")); err == nil {
+			return classDir, nil
+		}
+		if info, err := os.Stat(filepath.Join(classDir, backupName)); err == nil && info.IsDir() {
+			return classDir, nil
+		}
+	}
+	return "", nil
+}
+
 // copyFile copies src to dst using atomic write.
 func copyFile(src, dst string) error {
 	data, err := os.ReadFile(src)
