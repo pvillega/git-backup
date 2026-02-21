@@ -110,17 +110,19 @@ func zipRemainingFolders(backupDir string, dryRun bool) ([]string, error) {
 				continue
 			}
 			name := sub.Name()
+			displayName := entry.Name() + "/" + name
 			folderPath := filepath.Join(classDir, name)
 			zipPath := filepath.Join(classDir, name+".zip")
 			if !dryRun {
+				fmt.Printf("  Zipping %s...\n", displayName)
 				if err := zipDirectory(folderPath, zipPath); err != nil {
-					return zipped, fmt.Errorf("zip remaining folder %s/%s: %w", entry.Name(), name, err)
+					return zipped, fmt.Errorf("zip remaining folder %s: %w", displayName, err)
 				}
 				if err := os.RemoveAll(folderPath); err != nil {
 					return zipped, err
 				}
 			}
-			zipped = append(zipped, entry.Name()+"/"+name)
+			zipped = append(zipped, displayName)
 		}
 	}
 	return zipped, nil
