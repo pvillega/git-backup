@@ -63,12 +63,12 @@ func TestRunPipeline_EndToEnd(t *testing.T) {
 		t.Fatalf("runPipeline failed: %v", err)
 	}
 
-	// Verify backup was created
-	zipPath := filepath.Join(backupDir, "testuser--test-repo.zip")
+	// Verify backup was created in mirrors/ (default for new repos)
+	zipPath := filepath.Join(backupDir, "mirrors", "testuser--test-repo.zip")
 	if _, err := os.Stat(zipPath); os.IsNotExist(err) {
 		t.Error("backup zip not created")
 	}
-	shaPath := filepath.Join(backupDir, "testuser--test-repo.sha")
+	shaPath := filepath.Join(backupDir, "mirrors", "testuser--test-repo.sha")
 	if _, err := os.Stat(shaPath); os.IsNotExist(err) {
 		t.Error("SHA sidecar not created")
 	}

@@ -119,7 +119,21 @@ func runPipeline(cfg Config, apiBaseURL string) error {
 	fmt.Println("\nSyncing with backup directory...")
 	var syncActions []SyncAction
 	for _, name := range successNames {
-		action, err := syncRepo(name, tempDir, cfg.BackupDir, cfg.DryRun)
+		targetDir, findErr := findRepoInBackup(name, cfg.BackupDir)
+		if findErr != nil {
+			failures = append(failures, fmt.Sprintf("  find %s: %v", name, findErr))
+			continue
+		}
+		if targetDir == "" {
+			targetDir = filepath.Join(cfg.BackupDir, "mirrors")
+			if !cfg.DryRun {
+				if err := os.MkdirAll(targetDir, 0755); err != nil {
+					failures = append(failures, fmt.Sprintf("  mkdir mirrors for %s: %v", name, err))
+					continue
+				}
+			}
+		}
+		action, err := syncRepo(name, tempDir, targetDir, cfg.DryRun)
 		if err != nil {
 			failures = append(failures, fmt.Sprintf("  sync %s: %v", name, err))
 			continue
