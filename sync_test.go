@@ -371,4 +371,3 @@ func TestFindRepoInBackup_EmptyBackupDir(t *testing.T) {
 		t.Errorf("got %q, want empty string", got)
 	}
 }
-
