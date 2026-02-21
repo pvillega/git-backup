@@ -215,31 +215,78 @@ func TestSyncRepo_DryRun(t *testing.T) {
 	}
 }
 
-func TestZipRemainingFolders(t *testing.T) {
+func TestZipRemainingFolders_ClassifiedStructure(t *testing.T) {
 	backupDir := t.TempDir()
 
-	dir1 := filepath.Join(backupDir, "old-org--old-repo")
-	os.MkdirAll(dir1, 0755)
-	os.WriteFile(filepath.Join(dir1, "code.py"), []byte("print('hi')"), 0644)
+	// Classification folder with unzipped repo inside
+	goDir := filepath.Join(backupDir, "go")
+	os.MkdirAll(goDir, 0755)
+	repoDir := filepath.Join(goDir, "owner--repo")
+	os.MkdirAll(repoDir, 0755)
+	os.WriteFile(filepath.Join(repoDir, "code.py"), []byte("print('hi')"), 0644)
 
-	os.WriteFile(filepath.Join(backupDir, "other--repo.zip"), []byte("zipdata"), 0644)
+	// Classification folder with already-zipped repo (should be untouched)
+	itvDir := filepath.Join(backupDir, "itv")
+	os.MkdirAll(itvDir, 0755)
+	os.WriteFile(filepath.Join(itvDir, "other--repo.zip"), []byte("zipdata"), 0644)
 
 	zipped, err := zipRemainingFolders(backupDir, false)
 	if err != nil {
 		t.Fatalf("zipRemainingFolders failed: %v", err)
 	}
-	if len(zipped) != 1 || zipped[0] != "old-org--old-repo" {
-		t.Errorf("got zipped=%v, want [old-org--old-repo]", zipped)
+	if len(zipped) != 1 || zipped[0] != "go/owner--repo" {
+		t.Errorf("got zipped=%v, want [go/owner--repo]", zipped)
 	}
-	if _, err := os.Stat(dir1); !os.IsNotExist(err) {
+	if _, err := os.Stat(repoDir); !os.IsNotExist(err) {
 		t.Error("directory should have been removed after zipping")
 	}
-	if _, err := os.Stat(filepath.Join(backupDir, "old-org--old-repo.zip")); os.IsNotExist(err) {
-		t.Error("zip should exist for previously unzipped folder")
+	if _, err := os.Stat(filepath.Join(goDir, "owner--repo.zip")); os.IsNotExist(err) {
+		t.Error("zip should exist inside classification folder")
 	}
-	data, _ := os.ReadFile(filepath.Join(backupDir, "other--repo.zip"))
+	data, _ := os.ReadFile(filepath.Join(itvDir, "other--repo.zip"))
 	if string(data) != "zipdata" {
 		t.Error("existing zip should not be modified")
+	}
+}
+
+func TestZipRemainingFolders_SkipsHiddenDirsClassified(t *testing.T) {
+	backupDir := t.TempDir()
+
+	// Hidden classification dir should be skipped
+	hiddenDir := filepath.Join(backupDir, ".hidden")
+	os.MkdirAll(filepath.Join(hiddenDir, "owner--repo"), 0755)
+	os.WriteFile(filepath.Join(hiddenDir, "owner--repo", "file.txt"), []byte("hi"), 0644)
+
+	// Hidden repo dir inside classification should be skipped
+	goDir := filepath.Join(backupDir, "go")
+	os.MkdirAll(filepath.Join(goDir, ".secret"), 0755)
+
+	zipped, err := zipRemainingFolders(backupDir, false)
+	if err != nil {
+		t.Fatalf("zipRemainingFolders failed: %v", err)
+	}
+	if len(zipped) != 0 {
+		t.Errorf("got zipped=%v, want empty (hidden dirs should be skipped)", zipped)
+	}
+}
+
+func TestZipRemainingFolders_MultipleClassifications(t *testing.T) {
+	backupDir := t.TempDir()
+
+	goDir := filepath.Join(backupDir, "go")
+	os.MkdirAll(filepath.Join(goDir, "go-org--go-repo"), 0755)
+	os.WriteFile(filepath.Join(goDir, "go-org--go-repo", "main.go"), []byte("package main"), 0644)
+
+	mirrorsDir := filepath.Join(backupDir, "mirrors")
+	os.MkdirAll(filepath.Join(mirrorsDir, "new-org--new-repo"), 0755)
+	os.WriteFile(filepath.Join(mirrorsDir, "new-org--new-repo", "README"), []byte("hi"), 0644)
+
+	zipped, err := zipRemainingFolders(backupDir, false)
+	if err != nil {
+		t.Fatalf("zipRemainingFolders failed: %v", err)
+	}
+	if len(zipped) != 2 {
+		t.Fatalf("got %d zipped, want 2", len(zipped))
 	}
 }
 
@@ -325,15 +372,3 @@ func TestFindRepoInBackup_EmptyBackupDir(t *testing.T) {
 	}
 }
 
-func TestZipRemainingFolders_SkipsDotFiles(t *testing.T) {
-	backupDir := t.TempDir()
-	os.MkdirAll(filepath.Join(backupDir, ".hidden"), 0755)
-
-	zipped, err := zipRemainingFolders(backupDir, false)
-	if err != nil {
-		t.Fatalf("zipRemainingFolders failed: %v", err)
-	}
-	if len(zipped) != 0 {
-		t.Errorf("should skip dot directories, got %v", zipped)
-	}
-}

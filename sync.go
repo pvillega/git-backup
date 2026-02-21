@@ -88,7 +88,7 @@ func syncRepo(backupName, freshDir, backupDir string, dryRun bool) (SyncAction, 
 	return SyncAction{Name: backupName, Action: "copy", Reason: "new repo"}, nil
 }
 
-// zipRemainingFolders zips any non-dot directories in backupDir that aren't already zips.
+// zipRemainingFolders zips any non-dot repo directories inside classification folders in backupDir.
 func zipRemainingFolders(backupDir string, dryRun bool) ([]string, error) {
 	entries, err := os.ReadDir(backupDir)
 	if err != nil {
@@ -97,23 +97,31 @@ func zipRemainingFolders(backupDir string, dryRun bool) ([]string, error) {
 
 	var zipped []string
 	for _, entry := range entries {
-		if !entry.IsDir() {
+		if !entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
 			continue
 		}
-		name := entry.Name()
-		if strings.HasPrefix(name, ".") {
-			continue
+		classDir := filepath.Join(backupDir, entry.Name())
+		subEntries, err := os.ReadDir(classDir)
+		if err != nil {
+			return zipped, err
 		}
-		zipPath := filepath.Join(backupDir, name+".zip")
-		if !dryRun {
-			if err := zipDirectory(filepath.Join(backupDir, name), zipPath); err != nil {
-				return zipped, fmt.Errorf("zip remaining folder %s: %w", name, err)
+		for _, sub := range subEntries {
+			if !sub.IsDir() || strings.HasPrefix(sub.Name(), ".") {
+				continue
 			}
-			if err := os.RemoveAll(filepath.Join(backupDir, name)); err != nil {
-				return zipped, err
+			name := sub.Name()
+			folderPath := filepath.Join(classDir, name)
+			zipPath := filepath.Join(classDir, name+".zip")
+			if !dryRun {
+				if err := zipDirectory(folderPath, zipPath); err != nil {
+					return zipped, fmt.Errorf("zip remaining folder %s/%s: %w", entry.Name(), name, err)
+				}
+				if err := os.RemoveAll(folderPath); err != nil {
+					return zipped, err
+				}
 			}
+			zipped = append(zipped, entry.Name()+"/"+name)
 		}
-		zipped = append(zipped, name)
 	}
 	return zipped, nil
 }
