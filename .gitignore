@@ -54,3 +54,6 @@ Temporary Items
 .env
 .env.*
 mise.local.toml
+
+# Retired Serena workspace state stays outside Git.
+.serena/
