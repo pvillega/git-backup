@@ -2,6 +2,14 @@
 
 CLI tool to back up all your GitHub repositories as zipped mirror clones.
 
+> **Looking for a backup tool? Use [gickup](https://github.com/cooperspencer/gickup) instead** ([gickup.dev](https://gickup.dev/)).
+> gickup is better and more complete: it backs up from and mirrors to many Git hosts, and it is actively maintained.
+>
+> git-backup is a stop-gap I wrote for my own specific needs. It stores each GitHub repository as a zipped
+> `git clone --mirror` with a sidecar file holding the HEAD SHA, skips repositories whose HEAD has not changed
+> since the last run, keeps each backup in whatever folder I have sorted it into (new repositories land in `mirrors/`),
+> and zips any loose repository folders it finds. If those details don't matter to you, gickup is the better choice.
+
 ## Features
 
 - Backs up all repos you have access to (personal, org, forks)
@@ -57,3 +65,7 @@ Each repo is stored as `owner--repo.zip` (double dash separating owner from repo
 unzip owner--repo.zip -d owner--repo.git
 git clone owner--repo.git my-restored-repo
 ```
+
+## License
+
+[MIT](LICENSE)
